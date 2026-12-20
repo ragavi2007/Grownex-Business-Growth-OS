@@ -1,0 +1,15 @@
+{
+  "name": "meridian-server",
+  "version": "1.0.0",
+  "description": "Local backend proxy so MERIDIAN can call the Anthropic API without exposing the API key in the browser.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5"
+  }
+}

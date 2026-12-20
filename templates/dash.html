@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MERIDIAN — AI Business Operating System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+<style>
+  :root{
+    --bg:#0a0f1c;
+    --bg-2:#0d1424;
+    --panel:#111a2e;
+    --panel-2:#0e1626;
+    --border:rgba(232,163,61,.16);
+    --border-soft:rgba(237,239,243,.07);
+    --accent:#e8a33d;
+    --accent-dim:#a5762c;
+    --cyan:#3ddbd9;
+    --danger:#e2574c;
+    --good:#59c97a;
+    --text:#edeff3;
+    --muted:#8792a6;
+    --mono:'JetBrains Mono',monospace;
+    --display:'Space Grotesk',sans-serif;
+    --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--body);height:100%}
+  #root{min-height:100vh;background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(232,163,61,.07), transparent 60%),
+    radial-gradient(1000px 500px at -10% 110%, rgba(61,219,217,.05), transparent 60%),
+    var(--bg);
+  }
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#1c2740;border-radius:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  a{color:inherit}
+  button{font-family:var(--body);cursor:pointer}
+  input,select,textarea{font-family:var(--body)}
+
+  /* ---------- HUD panel signature ---------- */
+  .hud{position:relative;background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--border-soft);border-radius:10px;padding:20px}
+  .hud::before,.hud::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
+  .hud::before{top:-1px;left:-1px;border-top:2px solid var(--accent);border-left:2px solid var(--accent);border-top-left-radius:10px;opacity:.8}
+  .hud::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan);border-bottom-right-radius:10px;opacity:.55}
+  .hud-title{font-family:var(--display);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .hud-title .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+  /* ---------- Login ---------- */
+  #login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .grid-bg{position:absolute;inset:0;
+    background-image:linear-gradient(rgba(232,163,61,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(232,163,61,.05) 1px, transparent 1px);
+    background-size:42px 42px; mask-image:radial-gradient(circle at 50% 40%, black, transparent 75%)}
+  .login-card{position:relative;z-index:1;width:400px;max-width:90vw}
+  .brand-mark{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+  .brand-ring{width:38px;height:38px;border-radius:50%;border:2px solid var(--accent);position:relative;flex:none}
+  .brand-ring::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+  .brand-name{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.06em}
+  .brand-sub{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;font-family:var(--mono)}
+  .field input, .field select, .field textarea{
+    width:100%;background:var(--bg-2);border:1px solid var(--border-soft);color:var(--text);
+    padding:11px 12px;border-radius:7px;font-size:14px;outline:none;transition:border-color .15s}
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--accent)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#1a1204;
+    border:none;padding:12px 20px;border-radius:7px;font-weight:600;font-size:14px;letter-spacing:.02em;transition:transform .1s, box-shadow .15s}
+  .btn:hover{box-shadow:0 0 0 3px rgba(232,163,61,.18);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border-soft)}
+  .btn.ghost:hover{border-color:var(--accent);box-shadow:none}
+  .btn.cyan{background:var(--cyan);color:#04201f}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-full{width:100%}
+
+  /* ---------- App shell ---------- */
+  #app-shell{display:none}
+  #topbar{position:sticky;top:0;z-index:50;height:56px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;background:rgba(10,15,28,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--border-soft)}
+  .engine-lights{display:flex;gap:14px;align-items:center}
+  .elight{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.06em}
+  .elight .bulb{width:7px;height:7px;border-radius:50%;background:#2a3550;transition:all .3s}
+  .elight.pending .bulb{background:var(--accent);animation:pulse 1.1s infinite}
+  .elight.done .bulb{background:var(--good);box-shadow:0 0 6px var(--good)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  #shell-body{display:flex;min-height:calc(100vh - 56px)}
+  #sidebar{width:236px;flex:none;border-right:1px solid var(--border-soft);padding:18px 12px;background:var(--bg-2)}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:7px;color:var(--muted);
+    font-size:13px;font-weight:500;margin-bottom:2px;border-left:2px solid transparent;transition:all .12s}
+  .nav-item svg{flex:none;opacity:.8}
+  .nav-item:hover{background:rgba(255,255,255,.03);color:var(--text)}
+  .nav-item.active{color:var(--accent);background:rgba(232,163,61,.07);border-left-color:var(--accent)}
+  .nav-section-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#4d5872;padding:14px 12px 6px}
+  #main{flex:1;padding:26px 32px 60px;max-width:1220px}
+  .view-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+  .view-eyebrow{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.14em;text-transform:uppercase;margin:0 0 6px}
+  .view-title{font-family:var(--display);font-size:26px;font-weight:600;margin:0}
+  .view-desc{color:var(--muted);font-size:13.5px;margin-top:6px;max-width:640px}
+
+  .grid{display:grid;gap:16px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:1000px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+
+  .kpi-card{padding:16px 18px}
+  .kpi-label{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+  .kpi-value{font-family:var(--mono);font-size:28px;font-weight:700;margin-top:6px}
+  .kpi-delta{font-size:11.5px;margin-top:4px}
+  .kpi-delta.up{color:var(--good)}
+  .kpi-delta.down{color:var(--danger)}
+
+  .gauge-wrap{display:flex;align-items:center;gap:14px}
+  .gauge{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+  .gauge span{font-family:var(--mono);font-size:15px;font-weight:700}
+
+  .tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10.5px;font-family:var(--mono);letter-spacing:.04em;border:1px solid var(--border-soft)}
+  .tag.good{color:var(--good);border-color:rgba(89,201,122,.3);background:rgba(89,201,122,.06)}
+  .tag.warn{color:var(--accent);border-color:rgba(232,163,61,.3);background:rgba(232,163,61,.06)}
+  .tag.bad{color:var(--danger);border-color:rgba(226,87,76,.3);background:rgba(226,87,76,.06)}
+
+  .list-clean{list-style:none;margin:0;padding:0}
+  .list-clean li{padding:9px 0;border-bottom:1px solid var(--border-soft);font-size:13.5px;display:flex;gap:10px;align-items:flex-start}
+  .list-clean li:last-child{border-bottom:none}
+  .bullet{width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:6px;flex:none}
+
+  textarea.notes{min-height:70px;resize:vertical}
+  .field-row{display:flex;gap:12px}
+  .field-row .field{flex:1}
+
+  .empty-state{text-align:center;padding:50px 20px;color:var(--muted)}
+  .empty-state .btn{margin-top:14px}
+
+  .loading-bar{height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);background-size:200% 100%;animation:sweep 1.2s linear infinite;border-radius:2px}
+  @keyframes sweep{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  .spinner-row{display:flex;align-items:center;gap:10px;color:var(--muted);font-family:var(--mono);font-size:12px;padding:20px 0}
+  .spin{width:14px;height:14px;border-radius:50%;border:2px solid #2a3550;border-top-color:var(--accent);animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border-soft);margin-bottom:16px;flex-wrap:wrap}
+  .tab{padding:9px 14px;font-size:12.5px;color:var(--muted);border-bottom:2px solid transparent;font-family:var(--mono)}
+  .tab.active{color:var(--accent);border-color:var(--accent)}
+  .tab:hover{color:var(--text)}
+
+  table.data{width:100%;border-collapse:collapse;font-size:13px}
+  table.data th{text-align:left;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border-soft)}
+  table.data td{padding:9px 10px;border-bottom:1px solid var(--border-soft)}
+  table.data tr:last-child td{border-bottom:none}
+
+  .day-col{background:var(--panel-2);border:1px solid var(--border-soft);border-radius:8px;padding:10px;min-height:120px}
+  .day-col h4{font-family:var(--mono);font-size:11px;color:var(--accent);text-transform:uppercase;margin:0 0 8px;letter-spacing:.08em}
+  .task-chip{display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:6px 0;border-bottom:1px dashed var(--border-soft)}
+  .task-chip:last-child{border-bottom:none}
+  .task-chip input{margin-top:2px}
+  .task-chip.done label{text-decoration:line-through;color:var(--muted)}
+
+  .chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 220px);min-height:420px}
+  .chat-log{flex:1;overflow-y:auto;padding:6px 4px;display:flex;flex-direction:column;gap:12px}
+  .msg{max-width:78%;padding:11px 14px;border-radius:10px;font-size:13.5px;line-height:1.5}
+  .msg.user{align-self:flex-end;background:var(--accent);color:#1a1204;border-bottom-right-radius:2px}
+  .msg.ai{align-self:flex-start;background:var(--panel-2);border:1px solid var(--border-soft);border-bottom-left-radius:2px;white-space:pre-wrap}
+  .chat-input-row{display:flex;gap:10px;margin-top:12px}
+  .chat-input-row input{flex:1}
+
+  .stepper{display:flex;flex-wrap:wrap;gap:0;margin:4px 0 24px}
+  .step{display:flex;align-items:center;gap:8px;padding:8px 12px;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+  .step .num{width:20px;height:20px;border-radius:50%;border:1px solid var(--border-soft);display:flex;align-items:center;justify-content:center;font-size:10px}
+  .step.done .num{background:var(--good);border-color:var(--good);color:#0a1f12}
+  .step.current .num{background:var(--accent);border-color:var(--accent);color:#1a1204}
+  .step.current{color:var(--text)}
+  .step-sep{width:20px;height:1px;background:var(--border-soft);align-self:center}
+
+  code.inline{font-family:var(--mono);background:var(--panel-2);padding:1px 6px;border-radius:4px;font-size:12px}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .mt8{margin-top:8px}.mt14{margin-top:14px}.mt20{margin-top:20px}.mb0{margin-bottom:0}
+  .flex{display:flex}.between{justify-content:space-between}.center{align-items:center}.gap8{gap:8px}.gap12{gap:12px}.wrap{flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div id="root">
+
+  <!-- ============ LOGIN ============ -->
+  <div id="login-screen">
+    <div class="grid-bg"></div>
+    <div class="login-card">
+      <div class="brand-mark">
+        <div class="brand-ring"></div>
+        <div>
+          <div class="brand-name">MERIDIAN</div>
+          <div class="brand-sub">Business Operating System</div>
+        </div>
+      </div>
+      <div class="hud">
+        <div class="hud-title"><span class="dot"></span>Operator Sign-in</div>
+        <div class="field">
+          <label>Your Name</label>
+          <input id="login-name" type="text" placeholder="e.g. Ananya Rao">
+        </div>
+        <div class="field">
+          <label>Work Email</label>
+          <input id="login-email" type="email" placeholder="you@company.com">
+        </div>
+        <button class="btn btn-full" onclick="doLogin()">Enter Business OS &rarr;</button>
+        <div class="small muted mt14">Demo access — no password required. Your session lives only in this browser tab.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ APP SHELL ============ -->
+  <div id="app-shell">
+    <div id="topbar">
+      <div class="flex center gap12">
+        <div class="brand-ring" style="width:24px;height:24px"></div>
+        <div style="font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.04em">MERIDIAN</div>
+      </div>
+      <div class="engine-lights" id="engine-lights"></div>
+      <div class="flex center gap12">
+        <span class="small muted" id="topbar-user"></span>
+        <button class="btn ghost" style="padding:7px 12px;font-size:12px" onclick="doLogout()">Sign out</button>
+      </div>
+    </div>
+    <div id="shell-body">
+      <div id="sidebar"></div>
+      <div id="main"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ========================================================================
+   MERIDIAN — AI Business Operating System
+   Single-file demo build. All "AI Engines" call the Anthropic API directly.
+   ======================================================================== */
+
+const NAV = [
+  {sec:"Workflow", items:[
+    {id:"dashboard", label:"Dashboard", icon:"grid"},
+    {id:"discovery", label:"Business Discovery", icon:"compass"},
+    {id:"strategy", label:"Strategy Engine", icon:"target"},
+    {id:"marketing", label:"Marketing Engine", icon:"megaphone"},
+    {id:"leadgen", label:"Lead Generation", icon:"magnet"},
+    {id:"sales", label:"Sales Engine", icon:"trend"},
+    {id:"analytics", label:"Analytics Engine", icon:"bar"},
+    {id:"success", label:"Customer Success", icon:"heart"},
+    {id:"growth", label:"Growth Strategy", icon:"layers"},
+    {id:"action", label:"Action Plan", icon:"check"},
+  ]},
+  {sec:"Command", items:[
+    {id:"kpi", label:"KPI Dashboard", icon:"gauge"},
+    {id:"copilot", label:"AI Copilot", icon:"spark"},
+    {id:"reports", label:"Reports", icon:"doc"},
+  ]}
+];
+
+const ICONS = {
+  grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-2 6-6 2 2-6z"/>',
+  target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".7" fill="currentColor"/>',
+  megaphone:'<path d="M3 10v4h3l6 4V6l-6 4z"/><path d="M15 8a4 4 0 010 8"/>',
+  magnet:'<path d="M6 4v7a6 6 0 0012 0V4"/><path d="M6 4h4M16 4h4M6 8h4M16 8h4"/>',
+  trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  bar:'<path d="M4 20V10M12 20V4M20 20v-7"/>',
+  heart:'<path d="M12 20s-7-4.4-9.3-9A5.3 5.3 0 0112 6a5.3 5.3 0 019.3 5c-2.3 4.6-9.3 9-9.3 9z"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  check:'<path d="M20 6L9 17l-5-5"/>',
+  gauge:'<path d="M12 3a9 9 0 100 18 9 9 0 000-18z"/><path d="M12 12l4-3"/>',
+  spark:'<path d="M12 2l1.8 5.6L19 9l-5.2 1.4L12 16l-1.8-5.6L5 9l5.2-1.4z"/>',
+  doc:'<path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/>',
+};
+function icon(name){return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||""}</svg>`}
+
+/* ---------------- state ---------------- */
+const state = {
+  user: null,
+  view: "dashboard",
+  profile: null,
+  engines: { strategy:null, marketing:null, leadgen:null, sales:null, analytics:null, success:null, growth:null },
+  loading: {},
+  tasks: null,
+  chat: [],
+  reports: {},
+  charts: {},
+};
+
+/* ---------------- utils ---------------- */
+function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstChild; }
+function seedFromString(str){ let h=0; for(let i=0;i<str.length;i++){ h=(h*31+str.charCodeAt(i))|0; } return Math.abs(h)||1; }
+function mulberry32(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; } }
+function seededRng(){ const s = state.profile ? seedFromString(state.profile.name||"meridian") : 42; return mulberry32(s); }
+function fmtMoney(n){ if(n>=10000000) return "₹"+(n/10000000).toFixed(1)+"Cr"; if(n>=100000) return "₹"+(n/100000).toFixed(1)+"L"; return "₹"+Math.round(n).toLocaleString('en-IN'); }
+function download(filename, text){ const b=new Blob([text],{type:"text/plain"}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=filename; a.click(); }
+function stripFence(t){ return t.replace(/```json/gi,"").replace(/```/g,"").trim(); }
+
+/* ---------------- API ---------------- */
+const PROXY_URL = "http://localhost:3001/api/ask";
+async function askEngine(system, user, maxTokens){
+  const res = await fetch(PROXY_URL, {
+    method: "POST",
+    headers: { "Content-Type":"application/json" },
+    body: JSON.stringify({ system, user, maxTokens })
+  });
+  const data = await res.json();
+  if(!res.ok){
+    throw new Error(data.error || ("Proxy error "+res.status));
+  }
+  return data.text || "";
+}
+async function askEngineJSON(system, user, maxTokens){
+  const text = await askEngine(system + " Respond ONLY with valid minified JSON. No markdown fences, no commentary, no preamble, no trailing text.", user, maxTokens);
+  try{ return JSON.parse(stripFence(text)); }
+  catch(e){
+    const m = stripFence(text).match(/\{[\s\S]*\}/);
+    if(m){ try{ return JSON.parse(m[0]); }catch(e2){} }
+    throw new Error("Could not parse engine response");
+  }
+}
+function profileContext(){
+  if(!state.profile) return "No business profile has been captured yet.";
+  const p = state.profile;
+  return `Business: ${p.name} | Industry: ${p.industry} | Stage: ${p.stage} | Products/Services: ${p.products} | `+
+    `Monthly Revenue: ${p.revenue} | Employees: ${p.employees} | Target Customers: ${p.targetCustomers} | `+
+    `Target Location: ${p.location} | Existing Marketing Channels: ${p.channels} | Competitors: ${p.competitors} | `+
+    `Key Problems: ${p.problems} | Goals: ${p.goals} | Monthly Budget: ${p.budget} | Growth Target: ${p.growthTarget}`;
+}
+function engineSummaryContext(){
+  const e = state.engines;
+  let out = "";
+  if(e.strategy) out += "STRATEGY: "+ (e.strategy.executiveSummary||"") + "\n";
+  if(e.marketing) out += "MARKETING: budget "+(e.marketing.budgetSuggestion||"")+", reach "+(e.marketing.expectedReach||"")+"\n";
+  if(e.leadgen) out += "LEAD GEN: expected leads "+(e.leadgen.funnel?.leads||"")+"\n";
+  if(e.sales) out += "SALES: forecast "+(JSON.stringify(e.sales.forecast||{}))+"\n";
+  if(e.growth) out += "GROWTH 30-DAY: "+(e.growth.plan30||"")+"\n";
+  return out || "No AI engine outputs generated yet.";
+}
+
+/* ---------------- auth ---------------- */
+function enterApp(name, email){
+  state.user = {name, email};
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'block';
+  document.getElementById('topbar-user').textContent = name + " · " + email;
+  navigate('dashboard');
+}
+function doLogin(){
+  const name = document.getElementById('login-name').value.trim() || "Operator";
+  const email = document.getElementById('login-email').value.trim() || "you@company.com";
+  enterApp(name, email);
+}
+function doLogout(){
+  localStorage.removeItem('bgos_current_user');
+  document.getElementById('app-shell').style.display = 'none';
+  window.location.href = 'user-login.html';
+}
+function tryAutoLogin(){
+  let name = "Operator", email = "you@company.com";
+  try{
+    const saved = JSON.parse(localStorage.getItem('bgos_current_user') || 'null');
+    if(saved && saved.email){
+      name = saved.fullName || saved.name || name;
+      email = saved.email;
+    }
+  }catch(e){}
+  enterApp(name, email);
+  return true;
+}
+
+/* ---------------- nav / shell render ---------------- */
+function renderSidebar(){
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = "";
+  NAV.forEach(group=>{
+    sb.appendChild(el(`<div class="nav-section-label">${group.sec}</div>`));
+    group.items.forEach(it=>{
+      const active = state.view===it.id ? "active":"";
+      const item = el(`<div class="nav-item ${active}" data-id="${it.id}">${icon(it.icon)}<span>${it.label}</span></div>`);
+      item.onclick = ()=> navigate(it.id);
+      sb.appendChild(item);
+    });
+  });
+}
+function renderEngineLights(){
+  const wrap = document.getElementById('engine-lights');
+  const defs = [["strategy","STR"],["marketing","MKT"],["leadgen","LGN"],["sales","SAL"],["analytics","ANL"],["success","CSX"]];
+  wrap.innerHTML = defs.map(([key,label])=>{
+    let cls = "";
+    if(state.loading[key]) cls = "pending";
+    else if(state.engines[key]) cls = "done";
+    return `<div class="elight ${cls}"><span class="bulb"></span>${label}</div>`;
+  }).join("");
+}
+function navigate(view){
+  state.view = view;
+  renderSidebar();
+  renderEngineLights();
+  const main = document.getElementById('main');
+  main.innerHTML = "";
+  const renderers = {
+    dashboard: viewDashboard, discovery: viewDiscovery, strategy: viewStrategy,
+    marketing: viewMarketing, leadgen: viewLeadgen, sales: viewSales,
+    analytics: viewAnalytics, success: viewSuccess, growth: viewGrowth,
+    action: viewAction, kpi: viewKPI, copilot: viewCopilot, reports: viewReports
+  };
+  (renderers[view]||viewDashboard)(main);
+  window.scrollTo(0,0);
+}
+
+function viewHead(main, eyebrow, title, desc){
+  main.appendChild(el(`
+    <div class="view-head">
+      <div>
+        <p class="view-eyebrow">${eyebrow}</p>
+        <h1 class="view-title">${title}</h1>
+        <p class="view-desc">${desc}</p>
+      </div>
+    </div>`));
+}
+function stepper(main, currentId){
+  const seq = ["discovery","strategy","marketing","leadgen","sales","analytics","success","growth","action"];
+  const labels = {discovery:"Discovery",strategy:"Strategy",marketing:"Marketing",leadgen:"Lead Gen",sales:"Sales",analytics:"Analytics",success:"Success",growth:"Growth",action:"Action Plan"};
+  const idx = seq.indexOf(currentId);
+  let html = '<div class="stepper">';
+  seq.forEach((s,i)=>{
+    const done = i<idx, current = i===idx;
+    html += `<div class="step ${done?'done':''} ${current?'current':''}"><span class="num">${done?'✓':i+1}</span>${labels[s]}</div>`;
+    if(i<seq.length-1) html += '<div class="step-sep"></div>';
+  });
+  html += '</div>';
+  main.appendChild(el(html));
+}
+function requireProfile(main, backTo){
+  if(state.profile) return true;
+  main.appendChild(el(`<div class="hud empty-state">
+    <div class="hud-title" style="justify-content:center"><span class="dot"></span>Business Profile Required</div>
+    <p>This engine needs your Business Discovery data before it can generate anything useful.</p>
+    <button class="btn" onclick="navigate('discovery')">Go to Business Discovery →</button>
+  </div>`));
+  return false;
+}
+
+/* ================= DASHBOARD ================= */
+function healthScore(){
+  if(state.engines.strategy?.healthScore) return state.engines.strategy.healthScore;
+  return state.profile ? 58 : 0;
+}
+function growthScoreCalc(){
+  const r = seededRng();
+  return state.profile ? Math.round(50 + r()*35) : 0;
+}
+function gauge(value, color){
+  const deg = Math.round((value/100)*360);
+  return `<div class="gauge" style="background:conic-gradient(${color} ${deg}deg, #1c2740 0)">
+    <div style="position:absolute;inset:6px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center">
+      <span style="color:${color}">${value}</span>
+    </div></div>`;
+}
+function viewDashboard(main){
+  const p = state.profile;
+  viewHead(main, "Command Center", p? `Welcome back, ${state.user.name.split(' ')[0]}` : `Welcome, ${state.user.name.split(' ')[0]}`,
+    p? `Here's where ${p.name} stands right now.` : `Complete Business Discovery to activate your AI engines.`);
+
+  const hs = healthScore(), gs = growthScoreCalc();
+  const revText = p ? p.revenue : "—";
+
+  const grid = el(`<div class="grid g4"></div>`);
+  grid.appendChild(el(`<div class="hud kpi-card"><div class="flex between center"><div>
+    <div class="kpi-label">Business Health</div><div class="kpi-value">${hs||'—'}<span style="font-size:14px;color:var(--muted)">/100</span></div>
+    <div class="kpi-delta ${hs>=60?'up':'down'}">${hs? (hs>=60?'▲ Stable':'▼ Needs attention'):'Awaiting data'}</div>
+  </div>${hs?gauge(hs,'var(--accent)'):''}</div></div>`));
+  grid.appendChild(el(`<div class="hud kpi-card"><div class="flex between center"><div>
+    <div class="kpi-label">Growth Score</div><div class="kpi-value">${gs||'—'}<span style="font-size:14px;color:var(--muted)">/100</span></div>
+    <div class="kpi-delta up">${gs? '▲ Trending up':'Awaiting data'}</div>
+  </div>${gs?gauge(gs,'var(--cyan)'):''}</div></div>`));
+  grid.appendChild(el(`<div class="hud kpi-card"><div class="kpi-label">Monthly Revenue</div><div class="kpi-value">${revText}</div>
+    <div class="kpi-delta up small">${p? 'Target: '+p.growthTarget : 'Complete Discovery'}</div></div>`));
+  grid.appendChild(el(`<div class="hud kpi-card"><div class="kpi-label">AI Confidence</div><div class="kpi-value">${p? Math.round(70+seededRng()()*22):'—'}%</div>
+    <div class="kpi-delta small muted">Based on ${Object.values(state.engines).filter(Boolean).length}/6 engines run</div></div>`));
+  main.appendChild(grid);
+
+  const row = el(`<div class="grid g2 mt20"></div>`);
+  const summaryBody = state.engines.strategy?.executiveSummary
+    ? state.engines.strategy.executiveSummary
+    : (p? "Run the Strategy Engine to generate an AI executive summary of your business position." : "Complete Business Discovery, then run the Strategy Engine to see your AI summary here.");
+  row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>AI Business Summary</div>
+    <p style="font-size:13.5px;line-height:1.6">${summaryBody}</p>
+    ${!state.engines.strategy? `<button class="btn ghost mt8" onclick="navigate('${p?'strategy':'discovery'}')">${p?'Run Strategy Engine':'Start Business Discovery'} →</button>`:''}
+  </div>`));
+
+  const priorities = state.engines.strategy?.recommendations?.slice(0,4) || (p? ["Run Strategy Engine to unlock AI recommendations"] : ["Complete Business Discovery to begin"]);
+  row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Today's Priorities</div>
+    <ul class="list-clean">${priorities.map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")}</ul></div>`));
+  main.appendChild(row);
+
+  const row2 = el(`<div class="grid g2 mt20"></div>`);
+  const recs = [];
+  if(state.engines.marketing) recs.push("Marketing Engine: new "+ (Object.keys(state.engines.marketing.channels||{}).length||0) +"-channel plan ready");
+  if(state.engines.leadgen) recs.push("Lead Gen Engine: est. "+ (state.engines.leadgen.funnel?.leads||'—') +" leads this cycle");
+  if(state.engines.sales) recs.push("Sales Engine: forecast generated for next 30 days");
+  if(state.engines.growth) recs.push("Growth Strategy: 90-day roadmap available");
+  if(!recs.length) recs.push("No AI recommendations yet — run an engine from the sidebar");
+  row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Recent AI Recommendations</div>
+    <ul class="list-clean">${recs.map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")}</ul></div>`));
+
+  const seq = ["discovery","strategy","marketing","leadgen","sales","analytics","success","growth","action"];
+  const doneMap = {discovery:!!p, strategy:!!state.engines.strategy, marketing:!!state.engines.marketing, leadgen:!!state.engines.leadgen, sales:!!state.engines.sales, analytics:true, success:!!state.engines.success, growth:!!state.engines.growth, action:!!state.tasks};
+  const timeline = seq.map(s=>`<div class="flex center gap8 small" style="padding:5px 0"><span style="width:8px;height:8px;border-radius:50%;background:${doneMap[s]?'var(--good)':'#2a3550'}"></span><span style="${doneMap[s]?'':'color:var(--muted)'}">${s.charAt(0).toUpperCase()+s.slice(1)}</span></div>`).join("");
+  row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Business Progress Timeline</div>${timeline}</div>`));
+  main.appendChild(row2);
+
+  const row3 = el(`<div class="grid g2 mt20"></div>`);
+  const tasks = state.tasks ? Object.values(state.tasks).flat().filter(t=>!t.done).slice(0,5) : [];
+  row3.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Active Tasks</div>
+    ${tasks.length? `<ul class="list-clean">${tasks.map(t=>`<li><span class="bullet"></span>${t.text}</li>`).join("")}</ul>` : `<p class="muted small">No open tasks. Generate an Action Plan to populate this.</p>`}
+  </div>`));
+  row3.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Quick Actions</div>
+    <div class="flex wrap gap8">
+      <button class="btn ghost" style="font-size:12px;padding:9px 12px" onclick="navigate('discovery')">Edit Profile</button>
+      <button class="btn ghost" style="font-size:12px;padding:9px 12px" onclick="navigate('strategy')">Strategy Engine</button>
+      <button class="btn ghost" style="font-size:12px;padding:9px 12px" onclick="navigate('copilot')">Ask AI Copilot</button>
+      <button class="btn ghost" style="font-size:12px;padding:9px 12px" onclick="navigate('reports')">Generate Report</button>
+    </div></div>`));
+  main.appendChild(row3);
+}
+
+/* ================= BUSINESS DISCOVERY ================= */
+function viewDiscovery(main){
+  viewHead(main, "Step 1 of 9", "Business Discovery", "This becomes your Business Profile — every AI Engine reads from it.");
+  stepper(main, "discovery");
+  const p = state.profile || {};
+  const form = el(`<div class="hud"></div>`);
+  const fields = [
+    ["name","Business Name","text",p.name||""],
+    ["industry","Industry","text",p.industry||""],
+    ["stage","Business Stage","select",p.stage||"","Idea|Early Stage|Growing|Established|Scaling"],
+    ["products","Products / Services","text",p.products||""],
+    ["revenue","Current Monthly Revenue","text",p.revenue||"", null, "e.g. ₹4,50,000"],
+    ["employees","Number of Employees","text",p.employees||""],
+    ["targetCustomers","Target Customers","text",p.targetCustomers||""],
+    ["location","Target Location","text",p.location||""],
+    ["channels","Existing Marketing Channels","text",p.channels||"", null,"e.g. Instagram, referrals"],
+    ["competitors","Key Competitors","text",p.competitors||""],
+    ["budget","Monthly Marketing Budget","text",p.budget||""],
+    ["growthTarget","Growth Target","text",p.growthTarget||"", null,"e.g. 2x revenue in 6 months"],
+  ];
+  let rowsHtml = '<div class="hud-title"><span class="dot"></span>Core Details</div><div class="grid g2">';
+  fields.forEach(([key,label,type,val,opts,ph])=>{
+    if(type==="select"){
+      rowsHtml += `<div class="field"><label>${label}</label><select id="f-${key}">${opts.split("|").map(o=>`<option ${o===val?'selected':''}>${o}</option>`).join("")}</select></div>`;
+    } else {
+      rowsHtml += `<div class="field"><label>${label}</label><input id="f-${key}" value="${val}" placeholder="${ph||''}"></div>`;
+    }
+  });
+  rowsHtml += '</div>';
+  rowsHtml += `<div class="field mt14"><label>Business Problems</label><textarea class="notes" id="f-problems">${p.problems||""}</textarea></div>`;
+  rowsHtml += `<div class="field"><label>Business Goals</label><textarea class="notes" id="f-goals">${p.goals||""}</textarea></div>`;
+  form.innerHTML = rowsHtml;
+  main.appendChild(form);
+  main.appendChild(el(`<div class="flex gap12 mt20">
+    <button class="btn" id="analyze-btn">Analyze Business →</button>
+    <span class="muted small" style="align-self:center">Saves your profile and takes you to the Strategy Engine.</span>
+  </div>`));
+  document.getElementById('analyze-btn').onclick = ()=>{
+    const keys = fields.map(f=>f[0]).concat(["problems","goals"]);
+    const profile = {};
+    keys.forEach(k=> profile[k] = document.getElementById('f-'+k).value.trim());
+    if(!profile.name){ alert("Please enter at least a business name."); return; }
+    state.profile = profile;
+    navigate('strategy');
+  };
+}
+
+/* ================= generic engine runner ================= */
+async function runEngine(key, btn, system, user, onDone, maxTokens){
+  state.loading[key] = true;
+  renderEngineLights();
+  const original = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<span class="spin" style="width:12px;height:12px"></span> Generating…';
+  try{
+    const result = await askEngineJSON(system, user, maxTokens);
+    state.engines[key] = result;
+    onDone(result);
+  }catch(err){
+    console.error(err);
+    alert("The AI Engine had trouble generating a response.\n\n"+(err.message||"Unknown error")+"\n\nMake sure the local proxy server (meridian-server) is running on port 3001.");
+  }finally{
+    state.loading[key] = false;
+    btn.disabled = false; btn.innerHTML = original;
+    renderEngineLights();
+  }
+}
+
+/* ================= STRATEGY ENGINE ================= */
+function viewStrategy(main){
+  viewHead(main, "Step 2 of 9 · AI Engine", "Strategy Engine", "Your AI business consultant — SWOT, competitors, pricing, positioning, and an executive summary.");
+  stepper(main, "strategy");
+  if(!requireProfile(main)) return;
+  const btnRow = el(`<button class="btn">Run Strategy Analysis</button>`);
+  main.appendChild(btnRow);
+  const out = el(`<div id="strategy-out" class="mt20"></div>`);
+  main.appendChild(out);
+
+  function render(r){
+    out.innerHTML = "";
+    const g = el(`<div class="grid g2"></div>`);
+    ["strengths","weaknesses","opportunities","threats"].forEach(k=>{
+      const labelMap={strengths:"Strengths",weaknesses:"Weaknesses",opportunities:"Opportunities",threats:"Threats"};
+      const items = (r.swot && r.swot[k]) || [];
+      g.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>${labelMap[k]}</div>
+        <ul class="list-clean">${items.map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    });
+    out.appendChild(g);
+
+    const row = el(`<div class="grid g2 mt20"></div>`);
+    row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Competitor Insights</div>
+      <ul class="list-clean">${(r.competitors||[]).map(c=>`<li><span class="bullet"></span><b>${c.name}</b> — ${c.note||c.weakness||''}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Pricing & Positioning</div>
+      <p class="small"><b>Pricing:</b> ${r.pricing?.recommendation||'—'}</p>
+      <p class="small muted">${r.pricing?.rationale||''}</p>
+      <p class="small mt8"><b>Positioning:</b> ${r.positioning?.statement||'—'}</p></div>`));
+    out.appendChild(row);
+
+    const row2 = el(`<div class="grid g2 mt20"></div>`);
+    row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Market Trends</div>
+      <ul class="list-clean">${(r.marketTrends||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Strategic Recommendations</div>
+      <ul class="list-clean">${(r.recommendations||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    out.appendChild(row2);
+
+    out.appendChild(el(`<div class="hud mt20"><div class="hud-title"><span class="dot"></span>Executive Summary <span class="tag warn" style="margin-left:auto">Health Score ${r.healthScore||'—'}/100</span></div>
+      <p style="font-size:13.5px;line-height:1.6">${r.executiveSummary||''}</p></div>`));
+
+    main.appendChild(el(`<div class="flex gap12 mt20"><button class="btn cyan" onclick="navigate('marketing')">Continue to Marketing Engine →</button></div>`));
+  }
+
+  if(state.engines.strategy) render(state.engines.strategy);
+  btnRow.onclick = ()=> runEngine("strategy", btnRow,
+    "You are an elite AI business strategy consultant inside a business operating system called MERIDIAN. Be specific, concise, and realistic for the given business context. Keep every array to at most 4 short items (under 14 words each).",
+    `Business context: ${profileContext()}\n\nReturn JSON with EXACTLY this shape: {"swot":{"strengths":[],"weaknesses":[],"opportunities":[],"threats":[]},"competitors":[{"name":"","note":""}],"pricing":{"recommendation":"","rationale":""},"positioning":{"statement":""},"marketTrends":[],"recommendations":[],"executiveSummary":"2-3 sentence summary","healthScore":number 0-100}`,
+    render, 1000);
+}
+
+/* ================= MARKETING ENGINE ================= */
+function viewMarketing(main){
+  viewHead(main, "Step 3 of 9 · AI Engine", "Marketing Engine", "A 360° channel-by-channel marketing strategy, weekly plan, and expected ROI.");
+  stepper(main, "marketing");
+  if(!requireProfile(main)) return;
+  const btnRow = el(`<button class="btn">Generate Marketing Strategy</button>`);
+  main.appendChild(btnRow);
+  const out = el(`<div id="marketing-out" class="mt20"></div>`);
+  main.appendChild(out);
+
+  function render(r){
+    out.innerHTML = "";
+    const chans = r.channels || {};
+    const tabs = el(`<div class="tabs"></div>`);
+    const body = el(`<div class="hud"></div>`);
+    const keys = Object.keys(chans);
+    function show(k){
+      Array.from(tabs.children).forEach(t=>t.classList.toggle('active', t.dataset.k===k));
+      const c = chans[k];
+      body.innerHTML = `<div class="hud-title"><span class="dot"></span>${k}</div>
+        <p class="small" style="line-height:1.6">${c.strategy||''}</p>
+        <p class="small muted mt8"><b>This week:</b> ${c.weeklyPlan||'—'}</p>`;
+    }
+    keys.forEach((k,i)=>{
+      const t = el(`<div class="tab ${i===0?'active':''}" data-k="${k}">${k}</div>`);
+      t.onclick = ()=>show(k);
+      tabs.appendChild(t);
+    });
+    out.appendChild(tabs); out.appendChild(body);
+    if(keys.length) show(keys[0]);
+
+    const row = el(`<div class="grid g4 mt20"></div>`);
+    row.appendChild(el(`<div class="hud kpi-card"><div class="kpi-label">Budget Suggestion</div><div class="kpi-value" style="font-size:18px">${r.budgetSuggestion||'—'}</div></div>`));
+    row.appendChild(el(`<div class="hud kpi-card"><div class="kpi-label">Expected Reach</div><div class="kpi-value" style="font-size:18px">${r.expectedReach||'—'}</div></div>`));
+    row.appendChild(el(`<div class="hud kpi-card"><div class="kpi-label">Expected ROI</div><div class="kpi-value" style="font-size:18px">${r.expectedROI||'—'}</div></div>`));
+    row.appendChild(el(`<div class="hud kpi-card"><div class="kpi-label">Channels Active</div><div class="kpi-value" style="font-size:18px">${keys.length}</div></div>`));
+    out.appendChild(row);
+
+    const cal = el(`<div class="hud mt20"><div class="hud-title"><span class="dot"></span>7-Day Content Calendar</div><div class="grid" style="grid-template-columns:repeat(7,1fr)"></div></div>`);
+    const grid = cal.querySelector('.grid');
+    (r.contentCalendarWeek||[]).forEach(d=>{
+      grid.appendChild(el(`<div class="day-col"><h4>${d.day}</h4><div class="small">${d.theme}</div></div>`));
+    });
+    out.appendChild(cal);
+
+    const row2 = el(`<div class="grid g2 mt20"></div>`);
+    row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Festival Campaigns</div><ul class="list-clean">${(r.festivalCampaigns||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Offline & Local Ideas</div><ul class="list-clean">${(r.offlineIdeas||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    out.appendChild(row2);
+
+    main.appendChild(el(`<div class="flex gap12 mt20"><button class="btn cyan" onclick="navigate('leadgen')">Continue to Lead Generation →</button></div>`));
+  }
+  if(state.engines.marketing) render(state.engines.marketing);
+  btnRow.onclick = ()=> runEngine("marketing", btnRow,
+    "You are an AI marketing strategist inside the MERIDIAN business OS. Be concrete and channel-specific. Keep every string under 22 words, arrays to at most 4 items, exactly 7 items for the content calendar (Monday through Sunday).",
+    `Business context: ${profileContext()}\n\nReturn JSON EXACTLY as: {"channels":{"Instagram":{"strategy":"","weeklyPlan":""},"Facebook":{"strategy":"","weeklyPlan":""},"Google Ads":{"strategy":"","weeklyPlan":""},"Email":{"strategy":"","weeklyPlan":""},"WhatsApp":{"strategy":"","weeklyPlan":""}},"contentCalendarWeek":[{"day":"Monday","theme":""},{"day":"Tuesday","theme":""},{"day":"Wednesday","theme":""},{"day":"Thursday","theme":""},{"day":"Friday","theme":""},{"day":"Saturday","theme":""},{"day":"Sunday","theme":""}],"festivalCampaigns":[],"offlineIdeas":[],"budgetSuggestion":"","expectedReach":"","expectedROI":""}`,
+    render, 1000);
+}
+
+/* ================= LEAD GEN ENGINE ================= */
+function viewLeadgen(main){
+  viewHead(main, "Step 4 of 9 · AI Engine", "Lead Generation Engine", "Sources, funnel projections, and a prioritized campaign plan.");
+  stepper(main, "leadgen");
+  if(!requireProfile(main)) return;
+  const btnRow = el(`<button class="btn">Generate Lead Plan</button>`);
+  main.appendChild(btnRow);
+  const out = el(`<div id="leadgen-out" class="mt20"></div>`);
+  main.appendChild(out);
+
+  function render(r){
+    out.innerHTML = "";
+    const f = r.funnel || {};
+    const row = el(`<div class="grid g4"></div>`);
+    [["Visitors",f.visitors],["Leads",f.leads],["Qualified",f.qualified],["Customers",f.customers]].forEach(([l,v])=>{
+      row.appendChild(el(`<div class="hud kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value">${v??'—'}</div></div>`));
+    });
+    out.appendChild(row);
+
+    out.appendChild(el(`<div class="hud mt20"><div class="hud-title"><span class="dot"></span>Conversion Funnel</div><canvas id="funnel-chart" height="90"></canvas></div>`));
+
+    const row2 = el(`<div class="grid g2 mt20"></div>`);
+    row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Lead Sources</div>
+      <table class="data"><thead><tr><th>Source</th><th>Type</th><th>Est. Leads</th></tr></thead><tbody>
+      ${(r.sources||[]).map(s=>`<tr><td>${s.name}</td><td>${s.type||''}</td><td>${s.expectedLeads||''}</td></tr>`).join("")}
+      </tbody></table></div>`));
+    row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Lead Priority & Conversion</div>
+      <ul class="list-clean">${(r.leadPriority||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul>
+      <p class="small mt8"><b>Conversion probability:</b> ${r.conversionProbability||'—'}</p></div>`));
+    out.appendChild(row2);
+
+    out.appendChild(el(`<div class="hud mt20"><div class="hud-title"><span class="dot"></span>Campaign Plan</div>
+      <ul class="list-clean">${(r.campaignPlan||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+
+    main.appendChild(el(`<div class="flex gap12 mt20"><button class="btn cyan" onclick="navigate('sales')">Continue to Sales Engine →</button></div>`));
+
+    setTimeout(()=>{
+      const ctx = document.getElementById('funnel-chart');
+      if(!ctx || typeof Chart==='undefined') return;
+      if(state.charts.funnel) state.charts.funnel.destroy();
+      state.charts.funnel = new Chart(ctx, { type:'bar', data:{
+        labels:['Visitors','Leads','Qualified','Customers'],
+        datasets:[{ data:[f.visitors||0,f.leads||0,f.qualified||0,f.customers||0], backgroundColor:['#3ddbd9','#e8a33d','#e8a33d','#59c97a'], borderRadius:6 }]
+      }, options:{ indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{grid:{color:'#1c2740'},ticks:{color:'#8792a6'}},y:{grid:{display:false},ticks:{color:'#edeff3'}}} }});
+    }, 30);
+  }
+  if(state.engines.leadgen) render(state.engines.leadgen);
+  btnRow.onclick = ()=> runEngine("leadgen", btnRow,
+    "You are an AI lead-generation strategist inside the MERIDIAN business OS. Numbers should be realistic monthly estimates for the given business size. Keep arrays to at most 4 items, strings under 18 words.",
+    `Business context: ${profileContext()}\n\nReturn JSON EXACTLY as: {"sources":[{"name":"","type":"organic|paid|referral","expectedLeads":number}],"campaignPlan":[],"funnel":{"visitors":number,"leads":number,"qualified":number,"customers":number},"leadPriority":[],"conversionProbability":"e.g. 18%"}`,
+    render, 900);
+}
+
+/* ================= SALES ENGINE ================= */
+function viewSales(main){
+  viewHead(main, "Step 5 of 9 · AI Engine", "Sales Engine", "Turn leads into customers with a follow-up, closing, and forecasting plan.");
+  stepper(main, "sales");
+  if(!requireProfile(main)) return;
+  const btnRow = el(`<button class="btn">Generate Sales Plan</button>`);
+  main.appendChild(btnRow);
+  const out = el(`<div id="sales-out" class="mt20"></div>`);
+  main.appendChild(out);
+
+  function render(r){
+    out.innerHTML = "";
+    const row = el(`<div class="grid g3"></div>`);
+    row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Follow-up Strategy</div><p class="small">${r.followUpStrategy||'—'}</p></div>`));
+    row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Closing Strategy</div><p class="small">${r.closingStrategy||'—'}</p></div>`));
+    const fc = r.forecast||{};
+    row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Sales Forecast</div>
+      <p class="small">This month: <b>${fc.thisMonth||'—'}</b></p><p class="small">Next month: <b>${fc.nextMonth||'—'}</b></p>
+      <p class="small muted">Confidence: ${fc.confidence||'—'}</p></div>`));
+    out.appendChild(row);
+
+    const row2 = el(`<div class="grid g2 mt20"></div>`);
+    row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Upsell Suggestions</div><ul class="list-clean">${(r.upsell||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Cross-sell Suggestions</div><ul class="list-clean">${(r.crossSell||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    out.appendChild(row2);
+
+    out.appendChild(el(`<div class="hud mt20"><div class="hud-title"><span class="dot"></span>Sales Script & Objection Handling</div>
+      <p class="small"><b>Opening:</b> ${r.scripts?.opening||'—'}</p>
+      <p class="small mt8"><b>Objection handling:</b> ${r.scripts?.objectionHandling||'—'}</p></div>`));
+
+    out.appendChild(el(`<div class="hud mt20"><div class="hud-title"><span class="dot"></span>Weekly Sales Goals</div>
+      <ul class="list-clean">${(r.weeklyGoals||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+
+    main.appendChild(el(`<div class="flex gap12 mt20"><button class="btn cyan" onclick="navigate('analytics')">Continue to Analytics Engine →</button></div>`));
+  }
+  if(state.engines.sales) render(state.engines.sales);
+  btnRow.onclick = ()=> runEngine("sales", btnRow,
+    "You are an AI sales strategist inside the MERIDIAN business OS. Be specific and practical. Keep arrays to at most 4 items, each string under 18 words.",
+    `Business context: ${profileContext()}\n\nReturn JSON EXACTLY as: {"followUpStrategy":"","closingStrategy":"","upsell":[],"crossSell":[],"forecast":{"thisMonth":"currency string","nextMonth":"currency string","confidence":"e.g. Medium-High"},"scripts":{"opening":"1-2 sentences","objectionHandling":"1-2 sentences"},"weeklyGoals":[]}`,
+    render, 900);
+}
+
+/* ================= ANALYTICS ENGINE ================= */
+function viewAnalytics(main){
+  viewHead(main, "Step 6 of 9 · AI Engine", "Analytics Engine", "CEO-level dashboards across revenue, growth, marketing ROI, and risk.");
+  stepper(main, "analytics");
+  if(!requireProfile(main)) return;
+
+  const row = el(`<div class="grid g2"></div>`);
+  row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Revenue Trend (6mo)</div><canvas id="rev-chart" height="140"></canvas></div>`));
+  row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Marketing ROI by Channel</div><canvas id="roi-chart" height="140"></canvas></div>`));
+  main.appendChild(row);
+
+  const row2 = el(`<div class="grid g2 mt20"></div>`);
+  row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Customer Growth</div><canvas id="cust-chart" height="140"></canvas></div>`));
+  row2.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Sales Funnel Snapshot</div><canvas id="funnel2-chart" height="140"></canvas></div>`));
+  main.appendChild(row2);
+
+  const btnRow = el(`<button class="btn mt20">Generate Risk & Competitive Insights</button>`);
+  main.appendChild(btnRow);
+  const out = el(`<div id="analytics-out" class="mt20"></div>`);
+  main.appendChild(out);
+  function render(r){
+    out.innerHTML = "";
+    const row3 = el(`<div class="grid g2"></div>`);
+    row3.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Risk Alerts</div><ul class="list-clean">${(r.riskAlerts||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    row3.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Competitive Insights</div><ul class="list-clean">${(r.competitiveInsights||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    out.appendChild(row3);
+    out.appendChild(el(`<div class="hud mt20"><div class="hud-title"><span class="dot"></span>Market Readiness</div><p class="small">${r.marketReadiness||'—'}</p></div>`));
+    main.appendChild(el(`<div class="flex gap12 mt20"><button class="btn cyan" onclick="navigate('success')">Continue to Customer Success →</button></div>`));
+  }
+  if(state.engines.analytics) render(state.engines.analytics);
+  btnRow.onclick = ()=> runEngine("analytics", btnRow,
+    "You are an AI business analyst inside the MERIDIAN business OS. Be concrete. Keep arrays to at most 4 items, each under 16 words.",
+    `Business context: ${profileContext()}\n${engineSummaryContext()}\n\nReturn JSON EXACTLY as: {"riskAlerts":[],"competitiveInsights":[],"marketReadiness":"1-2 sentences"}`,
+    render, 700);
+
+  setTimeout(()=>{
+    const r = seededRng();
+    const months = ["Jan","Feb","Mar","Apr","May","Jun"];
+    const base = state.profile ? 200000 : 100000;
+    const revSeries = months.map((_,i)=> Math.round(base*(1+i*0.09)*(0.9+r()*0.3)));
+    mkChart('rev-chart', {type:'line', data:{labels:months, datasets:[{data:revSeries, borderColor:'#e8a33d', backgroundColor:'rgba(232,163,61,.12)', fill:true, tension:.35, pointRadius:3}]}, options:lineOpts()});
+
+    const channels = ['Instagram','Google Ads','Email','WhatsApp','Referral'];
+    const roi = channels.map(()=> Math.round(120+r()*260));
+    mkChart('roi-chart', {type:'bar', data:{labels:channels, datasets:[{data:roi, backgroundColor:'#3ddbd9', borderRadius:6}]}, options:barOpts()});
+
+    const custSeries = months.map((_,i)=> Math.round(20+i*8+r()*10));
+    mkChart('cust-chart', {type:'line', data:{labels:months, datasets:[{data:custSeries, borderColor:'#59c97a', backgroundColor:'rgba(89,201,122,.12)', fill:true, tension:.35, pointRadius:3}]}, options:lineOpts()});
+
+    const funnelVals = [1000, 340, 140, 46].map(v=>Math.round(v*(0.7+r()*0.6)));
+    mkChart('funnel2-chart', {type:'bar', data:{labels:['Visitors','Leads','Qualified','Customers'], datasets:[{data:funnelVals, backgroundColor:['#3ddbd9','#e8a33d','#e8a33d','#59c97a'], borderRadius:6}]}, options:{...barOpts(), indexAxis:'y'}});
+  }, 30);
+}
+function lineOpts(){ return { plugins:{legend:{display:false}}, scales:{x:{grid:{display:false},ticks:{color:'#8792a6'}},y:{grid:{color:'#1c2740'},ticks:{color:'#8792a6'}}} }; }
+function barOpts(){ return { plugins:{legend:{display:false}}, scales:{x:{grid:{display:false},ticks:{color:'#8792a6'}},y:{grid:{color:'#1c2740'},ticks:{color:'#8792a6'}}} }; }
+function mkChart(id, cfg){
+  const ctx = document.getElementById(id);
+  if(!ctx || typeof Chart==='undefined') return;
+  if(state.charts[id]) state.charts[id].destroy();
+  state.charts[id] = new Chart(ctx, cfg);
+}
+
+/* ================= CUSTOMER SUCCESS ================= */
+function viewSuccess(main){
+  viewHead(main, "Step 7 of 9 · AI Engine", "Customer Success Engine", "CRM, tickets, health scoring, and AI feedback analysis.");
+  stepper(main, "success");
+  if(!requireProfile(main)) return;
+
+  const r = seededRng();
+  const names = ["Priya Nair","Arjun Mehta","Fatima Sheikh","Ravi Kumar","Sana Iqbal","Devika Menon","Karan Chopra","Isha Verma"];
+  const stagesTags = [["Active","good"],["At risk","warn"],["Churned","bad"],["Active","good"]];
+  const custRows = names.slice(0,6).map(n=>{
+    const tag = stagesTags[Math.floor(r()*stagesTags.length)];
+    return `<tr><td>${n}</td><td>${Math.round(60+r()*40)}</td><td><span class="tag ${tag[1]}">${tag[0]}</span></td><td>${fmtMoney(5000+r()*45000)}</td></tr>`;
+  }).join("");
+
+  const row = el(`<div class="grid g2"></div>`);
+  row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Customer Database</div>
+    <table class="data"><thead><tr><th>Customer</th><th>Health</th><th>Status</th><th>LTV</th></tr></thead><tbody>${custRows}</tbody></table></div>`));
+
+  const tickets = [["Delayed shipment inquiry","Open","High"],["Pricing plan question","In progress","Medium"],["Feature request: bulk export","Open","Low"],["Refund request","Resolved","High"]];
+  row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Support Tickets</div>
+    <table class="data"><thead><tr><th>Ticket</th><th>Status</th><th>Priority</th></tr></thead><tbody>
+    ${tickets.map(t=>`<tr><td>${t[0]}</td><td>${t[1]}</td><td><span class="tag ${t[2]==='High'?'bad':t[2]==='Medium'?'warn':'good'}">${t[2]}</span></td></tr>`).join("")}
+    </tbody></table></div>`));
+  main.appendChild(row);
+
+  const btnRow = el(`<button class="btn mt20">Run AI Feedback Analysis</button>`);
+  main.appendChild(btnRow);
+  const out = el(`<div id="success-out" class="mt20"></div>`);
+  main.appendChild(out);
+  function render(res){
+    out.innerHTML = "";
+    const g = el(`<div class="grid g2"></div>`);
+    g.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Sentiment Summary</div><p class="small">${res.sentimentSummary||'—'}</p>
+      <div class="flex wrap gap8 mt8">${(res.topThemes||[]).map(t=>`<span class="tag warn">${t}</span>`).join("")}</div></div>`));
+    g.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Retention Strategy</div><ul class="list-clean">${(res.retentionStrategy||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    out.appendChild(g);
+    out.appendChild(el(`<div class="hud mt20"><div class="hud-title"><span class="dot"></span>Loyalty Program Ideas</div><ul class="list-clean">${(res.loyaltyIdeas||[]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")||'<li class="muted">—</li>'}</ul></div>`));
+    main.appendChild(el(`<div class="flex gap12 mt20"><button class="btn cyan" onclick="navigate('growth')">Continue to Growth Strategy →</button></div>`));
+  }
+  if(state.engines.success) render(state.engines.success);
+  btnRow.onclick = ()=> runEngine("success", btnRow,
+    "You are an AI customer success analyst inside the MERIDIAN business OS. Be concrete. Keep arrays to at most 4 items, each under 16 words.",
+    `Business context: ${profileContext()}\n\nReturn JSON EXACTLY as: {"sentimentSummary":"1-2 sentences","topThemes":[],"retentionStrategy":[],"loyaltyIdeas":[]}`,
+    render, 700);
+}
+
+/* ================= GROWTH STRATEGY ================= */
+function viewGrowth(main){
+  viewHead(main, "Step 8 of 9 · AI Engine", "Growth Strategy", "Combines every engine's output into one cross-functional 90-day roadmap.");
+  stepper(main, "growth");
+  if(!requireProfile(main)) return;
+  const btnRow = el(`<button class="btn">Generate Growth Roadmap</button>`);
+  main.appendChild(btnRow);
+  const out = el(`<div id="growth-out" class="mt20"></div>`);
+  main.appendChild(out);
+
+  function render(r){
+    out.innerHTML = "";
+    const strategies = [["marketingStrategy","Marketing"],["salesStrategy","Sales"],["financialStrategy","Financial"],["operationsStrategy","Operations"],["customerStrategy","Customer"],["technologyStrategy","Technology"],["hiringStrategy","Hiring"],["expansionStrategy","Expansion"]];
+    const g = el(`<div class="grid g2"></div>`);
+    strategies.forEach(([k,label])=>{
+      g.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>${label} Strategy</div><p class="small">${r[k]||'—'}</p></div>`));
+    });
+    out.appendChild(g);
+
+    const row = el(`<div class="grid g3 mt20"></div>`);
+    row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>30-Day Plan</div><p class="small">${r.plan30||'—'}</p></div>`));
+    row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>60-Day Plan</div><p class="small">${r.plan60||'—'}</p></div>`));
+    row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>90-Day Plan</div><p class="small">${r.plan90||'—'}</p></div>`));
+    out.appendChild(row);
+
+    main.appendChild(el(`<div class="flex gap12 mt20"><button class="btn cyan" onclick="navigate('action')">Continue to Action Plan →</button></div>`));
+  }
+  if(state.engines.growth) render(state.engines.growth);
+  btnRow.onclick = ()=> runEngine("growth", btnRow,
+    "You are the AI Growth Strategy Director inside the MERIDIAN business OS, synthesizing outputs from six specialist engines into one coherent roadmap. Keep every string under 24 words.",
+    `Business context: ${profileContext()}\nEngine outputs so far:\n${engineSummaryContext()}\n\nReturn JSON EXACTLY as: {"marketingStrategy":"","salesStrategy":"","financialStrategy":"","operationsStrategy":"","customerStrategy":"","technologyStrategy":"","hiringStrategy":"","expansionStrategy":"","plan30":"","plan60":"","plan90":""}`,
+    render, 1000);
+}
+
+/* ================= ACTION PLAN ================= */
+function defaultTasks(){
+  return {
+    Monday:[{text:"Launch Instagram campaign",done:false}],
+    Tuesday:[{text:"Send WhatsApp campaign to warm leads",done:false}],
+    Wednesday:[{text:"Review & optimize Google Ads",done:false}],
+    Thursday:[{text:"Customer follow-up calls",done:false}],
+    Friday:[{text:"Sales pipeline review",done:false}],
+    Saturday:[{text:"Competitor analysis check-in",done:false}],
+    Sunday:[{text:"Compile weekly AI report",done:false}],
+  };
+}
+function viewAction(main){
+  viewHead(main, "Step 9 of 9", "Action Plan", "Your strategy, converted into a trackable weekly task board.");
+  stepper(main, "action");
+  if(!requireProfile(main)) return;
+  if(!state.tasks) state.tasks = defaultTasks();
+
+  const total = Object.values(state.tasks).flat().length;
+  const doneCt = Object.values(state.tasks).flat().filter(t=>t.done).length;
+  main.appendChild(el(`<div class="hud mt8"><div class="flex between center"><div class="hud-title mb0"><span class="dot"></span>Weekly Completion</div><span class="small muted">${doneCt}/${total} tasks done</span></div>
+    <div style="height:6px;background:#1c2740;border-radius:4px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${total?Math.round(doneCt/total*100):0}%;background:var(--good)"></div></div></div>`));
+
+  const board = el(`<div class="grid mt20" style="grid-template-columns:repeat(7,1fr)"></div>`);
+  Object.entries(state.tasks).forEach(([day, tasks])=>{
+    const col = el(`<div class="day-col"><h4>${day}</h4><div class="tasklist"></div></div>`);
+    const list = col.querySelector('.tasklist');
+    tasks.forEach((t,i)=>{
+      const chip = el(`<div class="task-chip ${t.done?'done':''}"><input type="checkbox" id="t-${day}-${i}" ${t.done?'checked':''}><label for="t-${day}-${i}">${t.text}</label></div>`);
+      chip.querySelector('input').onchange = (e)=>{ t.done = e.target.checked; navigate('action'); };
+      list.appendChild(chip);
+    });
+    board.appendChild(col);
+  });
+  main.appendChild(board);
+  main.appendChild(el(`<div class="flex gap12 mt20"><button class="btn cyan" onclick="navigate('kpi')">Continue to KPI Dashboard →</button></div>`));
+}
+
+/* ================= KPI DASHBOARD ================= */
+function viewKPI(main){
+  viewHead(main, "Command", "KPI Dashboard", "Every number that matters, in one interactive view.");
+  if(!requireProfile(main)) return;
+  const hs = healthScore(), gs = growthScoreCalc();
+  const e = state.engines;
+  const grid = el(`<div class="grid g4"></div>`);
+  const items = [
+    ["Business Health", hs+"/100"],
+    ["Revenue", state.profile.revenue||"—"],
+    ["Growth Score", gs+"/100"],
+    ["Lead Score", e.leadgen? (e.leadgen.conversionProbability||"—") : "—"],
+    ["Sales Conversion", e.sales?.forecast?.confidence || "—"],
+    ["Customer Health", e.success? "Tracked" : "—"],
+    ["Marketing Performance", e.marketing?.expectedROI || "—"],
+    ["AI Confidence Score", state.profile? Math.round(70+seededRng()()*22)+"%" : "—"],
+  ];
+  items.forEach(([l,v])=> grid.appendChild(el(`<div class="hud kpi-card"><div class="kpi-label">${l}</div><div class="kpi-value" style="font-size:19px">${v}</div></div>`)));
+  main.appendChild(grid);
+
+  const row = el(`<div class="grid g2 mt20"></div>`);
+  row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Forecast Trend</div><canvas id="kpi-forecast" height="130"></canvas></div>`));
+  row.appendChild(el(`<div class="hud"><div class="hud-title"><span class="dot"></span>Risk Alerts</div>
+    <ul class="list-clean">${(e.analytics?.riskAlerts||["Run the Analytics Engine to populate this"]).map(x=>`<li><span class="bullet"></span>${x}</li>`).join("")}</ul></div>`));
+  main.appendChild(row);
+
+  setTimeout(()=>{
+    const r = seededRng();
+    const labels = ["This Mo","+1","+2","+3","+4","+5"];
+    const base = state.profile ? 220000 : 100000;
+    const data = labels.map((_,i)=>Math.round(base*(1+i*0.12)*(0.92+r()*0.2)));
+    mkChart('kpi-forecast', {type:'line', data:{labels, datasets:[{data, borderColor:'#e8a33d', backgroundColor:'rgba(232,163,61,.12)', fill:true, tension:.35}]}, options:lineOpts()});
+  }, 30);
+}
+
+/* ================= AI COPILOT ================= */
+function viewCopilot(main){
+  viewHead(main, "Command", "AI Copilot", "Ask anything — the Copilot reasons over your full business context and every engine's output.");
+  const wrap = el(`<div class="hud chat-wrap"></div>`);
+  const log = el(`<div class="chat-log"></div>`);
+  wrap.appendChild(log);
+  const inputRow = el(`<div class="chat-input-row">
+    <input id="chat-input" type="text" placeholder="e.g. How can I increase sales this month?">
+    <button class="btn" id="chat-send">Ask</button>
+  </div>`);
+  wrap.appendChild(inputRow);
+  main.appendChild(wrap);
+
+  function renderLog(){
+    log.innerHTML = "";
+    if(!state.chat.length){
+      log.appendChild(el(`<div class="empty-state" style="padding:30px 10px"><p>Ask me anything about ${state.profile? state.profile.name : 'your business'} — strategy, marketing, sales, customers, growth.</p></div>`));
+    }
+    state.chat.forEach(m=> log.appendChild(el(`<div class="msg ${m.role}">${m.text}</div>`)));
+    log.scrollTop = log.scrollHeight;
+  }
+  renderLog();
+
+  async function send(){
+    const input = document.getElementById('chat-input');
+    const q = input.value.trim();
+    if(!q) return;
+    state.chat.push({role:"user", text:q});
+    renderLog();
+    input.value = "";
+    const btn = document.getElementById('chat-send');
+    btn.disabled = true;
+    log.appendChild(el(`<div class="msg ai" id="typing-msg">Thinking…</div>`));
+    log.scrollTop = log.scrollHeight;
+    try{
+      const history = state.chat.slice(-6).map(m=> (m.role==='user'?'User: ':'Copilot: ')+m.text).join("\n");
+      const text = await askEngine(
+        "You are the MERIDIAN AI Copilot — an intelligent business assistant with full context of the user's company and every AI engine's output. Answer in a direct, practical, CEO-advisor tone. Keep answers under 130 words unless asked for detail. Do not use markdown headers.",
+        `Business context: ${profileContext()}\n${engineSummaryContext()}\nConversation so far:\n${history}\n\nAnswer the latest user question.`,
+        500
+      );
+      state.chat.push({role:"ai", text: text.trim()});
+    }catch(e){
+      state.chat.push({role:"ai", text:"I hit an error reaching the AI engine. Please try again."});
+    }
+    btn.disabled = false;
+    renderLog();
+  }
+  document.getElementById('chat-send').onclick = send;
+  document.getElementById('chat-input').addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
+}
+
+/* ================= REPORTS ================= */
+function viewReports(main){
+  viewHead(main, "Command", "Reports", "AI-generated reports you can review, copy, and download.");
+  if(!requireProfile(main)) return;
+  const types = [
+    ["weekly","Weekly Report"],["monthly","Monthly Report"],["quarterly","Quarterly Report"],
+    ["executive","AI Executive Summary"],["comparison","Growth Comparison"]
+  ];
+  const row = el(`<div class="flex wrap gap8"></div>`);
+  types.forEach(([key,label])=>{
+    const b = el(`<button class="btn ghost" style="font-size:12.5px">${label}</button>`);
+    b.onclick = ()=> genReport(key,label,b);
+    row.appendChild(b);
+  });
+  main.appendChild(row);
+  const out = el(`<div id="report-out" class="hud mt20"><p class="muted small">Select a report type above to generate it with AI.</p></div>`);
+  main.appendChild(out);
+
+  async function genReport(key,label,btn){
+    const out = document.getElementById('report-out');
+    const original = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<span class="spin" style="width:11px;height:11px"></span> Generating…';
+    out.innerHTML = `<div class="hud-title"><span class="dot"></span>${label}</div><div class="loading-bar"></div>`;
+    try{
+      const text = await askEngine(
+        "You are the MERIDIAN AI reporting engine. Write a clear, professional business report in plain text (no markdown symbols), using short paragraphs and a few line-item highlights. Under 300 words.",
+        `Business context: ${profileContext()}\n${engineSummaryContext()}\n\nWrite a ${label} for this business.`,
+        700
+      );
+      state.reports[key] = text.trim();
+      out.innerHTML = `<div class="flex between center"><div class="hud-title mb0"><span class="dot"></span>${label}</div>
+        <button class="btn ghost" style="font-size:11px;padding:6px 10px" onclick="downloadReport('${key}','${label}')">Download .txt</button></div>
+        <p style="white-space:pre-wrap;font-size:13.5px;line-height:1.7;margin-top:14px">${state.reports[key]}</p>`;
+    }catch(e){
+      out.innerHTML = `<p class="small" style="color:var(--danger)">Could not generate this report. Please try again.</p>`;
+    }
+    btn.disabled = false; btn.innerHTML = original;
+  }
+}
+function downloadReport(key,label){
+  download(label.replace(/\s+/g,'_')+'.txt', state.reports[key]||"");
+}
+
+/* ---------------- boot ---------------- */
+renderEngineLights();
+tryAutoLogin();
+</script>
+</body>
+</html>

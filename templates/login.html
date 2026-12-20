@@ -1,0 +1,509 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Login — Business Growth OS</title>
+<meta name="description" content="Log in to your Business Growth OS console.">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        void: '#05070C', panel: '#0A0E17',
+        panel2: '#0D1220', edge: '#1C2333'
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['Inter', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace']
+      }
+    }
+  }
+}
+</script>
+
+<style>
+:root {
+  --blue:#3B82F6;
+  --violet:#8B5CF6;
+  --cyan:#22D3EE;
+  --amber:#F5A623;
+}
+html,body { background:#05070C; }
+body {
+  font-family:'Inter',sans-serif;
+  color:#E7EAF3;
+  overflow-x:hidden;
+  position:relative;
+  min-height:100vh;
+}
+h1,h2,h3,h4,.font-display {
+  font-family:'Space Grotesk',sans-serif;
+}
+.font-mono { font-family:'JetBrains Mono',monospace; }
+
+.bg-aurora {
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(600px 600px at 12% 18%,rgba(59,130,246,.16),transparent 60%),
+    radial-gradient(700px 700px at 88% 12%,rgba(139,92,246,.18),transparent 60%),
+    radial-gradient(800px 800px at 50% 100%,rgba(34,211,238,.10),transparent 60%),
+    #05070C;
+  background-size:200% 200%;
+  animation:auroraShift 18s ease-in-out infinite;
+}
+@keyframes auroraShift {
+  0%,100% { background-position:0% 0%,100% 0%,50% 100%; }
+  50% { background-position:20% 30%,80% 30%,50% 80%; }
+}
+.grid-overlay {
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  opacity:.35;
+  background-image:
+    linear-gradient(to right,rgba(255,255,255,.025) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:46px 46px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,black 40%,transparent 90%);
+}
+#particle-canvas {
+  position:fixed;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+}
+.glass {
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  border:1px solid rgba(255,255,255,.08);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+.glass-strong {
+  background:linear-gradient(180deg,rgba(13,18,32,.85),rgba(10,14,23,.9));
+  border:1px solid rgba(255,255,255,.09);
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+}
+.text-gradient {
+  background:linear-gradient(100deg,#7DD3FC 0%,#A78BFA 45%,#22D3EE 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.btn-primary {
+  position:relative;
+  background:linear-gradient(100deg,var(--blue),var(--violet) 60%,var(--cyan));
+  box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 10px 30px -8px rgba(99,102,241,.55);
+  transition:transform .35s ease,box-shadow .35s ease,filter .35s ease;
+}
+.btn-primary:hover {
+  transform:translateY(-2px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 16px 40px -6px rgba(139,92,246,.7);
+  filter:brightness(1.08);
+}
+.btn-primary:disabled {
+  opacity:.6;
+  cursor:not-allowed;
+  transform:none;
+}
+.input-field {
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.1);
+  transition:all .3s ease;
+}
+.input-field:focus {
+  outline:none;
+  border-color:rgba(34,211,238,.55);
+  background:rgba(255,255,255,.05);
+  box-shadow:0 0 0 3px rgba(34,211,238,.12);
+}
+.input-field.error {
+  border-color:rgba(248,113,113,.7);
+  box-shadow:0 0 0 3px rgba(248,113,113,.1);
+}
+.core-glow { animation:coreGlow 4s ease-in-out infinite; }
+@keyframes coreGlow {
+  0%,100% {
+    filter:drop-shadow(0 0 18px rgba(59,130,246,.65)) drop-shadow(0 0 40px rgba(139,92,246,.35));
+  }
+  50% {
+    filter:drop-shadow(0 0 30px rgba(34,211,238,.75)) drop-shadow(0 0 60px rgba(139,92,246,.5));
+  }
+}
+.pulse-ring { animation:pulseRing 3.2s cubic-bezier(.4,0,.6,1) infinite; }
+@keyframes pulseRing {
+  0% { transform:scale(.9);opacity:.7; }
+  70%,100% { transform:scale(1.35);opacity:0; }
+}
+.fade-up {
+  opacity:0;
+  transform:translateY(24px);
+  animation:fadeUp .8s cubic-bezier(.2,.7,.2,1) forwards;
+}
+@keyframes fadeUp { to { opacity:1;transform:translateY(0); } }
+.shake { animation:shake .4s ease; }
+@keyframes shake {
+  10%,90% { transform:translateX(-1px); }
+  20%,80% { transform:translateX(2px); }
+  30%,50%,70% { transform:translateX(-4px); }
+  40%,60% { transform:translateX(4px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  * { animation:none !important;transition:none !important; }
+}
+</style>
+</head>
+
+<body class="antialiased min-h-screen flex items-center justify-center px-5 py-12">
+
+<div class="bg-aurora"></div>
+<div class="grid-overlay"></div>
+<canvas id="particle-canvas"></canvas>
+
+<a href="/" class="fixed top-6 left-6 z-20 flex items-center gap-2 glass rounded-xl px-4 py-2 text-sm text-slate-300 hover:text-white transition-colors">
+  <span>←</span> Back to Home
+</a>
+
+<div class="relative z-10 w-full max-w-md fade-up">
+
+  <div class="flex flex-col items-center mb-8">
+    <span class="relative w-14 h-14 flex items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-violet-500 to-cyan-400 core-glow mb-4">
+      <span class="absolute inset-0 rounded-2xl border border-cyan-400/40 pulse-ring"></span>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2L4 6V12C4 16.97 7.44 21.24 12 22C16.56 21.24 20 16.97 20 12V6L12 2Z" stroke="white" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="3" fill="white"/>
+      </svg>
+    </span>
+    <h1 class="font-display font-semibold text-xl text-white">Grow <span class="text-gradient">nex</span></h1>
+    <p class="text-xs font-mono uppercase tracking-widest text-slate-500 mt-1">Secure Console Access</p>
+  </div>
+
+  <div class="glass-strong rounded-3xl p-7 sm:p-9">
+
+    <div class="mb-7">
+      <h2 class="font-display text-2xl font-semibold text-white">Welcome back</h2>
+      <p class="text-sm text-slate-400 mt-1.5">Log in to run today's operations.</p>
+    </div>
+
+    <div id="alert-box" class="hidden mb-5 rounded-xl px-4 py-3 text-sm font-medium" role="alert"></div>
+
+    <form id="login-form" novalidate>
+
+      <div class="mb-5">
+        <label for="email" class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Email</label>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">✉</span>
+          <input type="email" id="email" name="email"
+            placeholder="you@company.com"
+            autocomplete="email"
+            required
+            class="input-field w-full rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder-slate-600">
+        </div>
+        <p class="error-msg hidden text-xs text-red-400 mt-1.5 font-mono"></p>
+      </div>
+
+      <div class="mb-4">
+        <label for="password" class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Password</label>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">🔒</span>
+          <input type="password" id="password" name="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+            class="input-field w-full rounded-xl pl-11 pr-11 py-3 text-sm text-white placeholder-slate-600">
+
+          <button type="button" id="toggle-password"
+            aria-label="Show password"
+            class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-300">
+            <span id="eye-icon">◉</span>
+          </button>
+        </div>
+        <p class="error-msg hidden text-xs text-red-400 mt-1.5 font-mono"></p>
+      </div>
+
+      <div class="flex items-center justify-between mb-7">
+        <label class="flex items-center gap-2 text-sm text-slate-400 cursor-pointer select-none">
+          <input type="checkbox" id="remember" class="accent-cyan-400">
+          Remember me
+        </label>
+        <a href="/forgot-password" class="text-sm text-cyan-300 hover:text-cyan-200 font-medium">
+          Forgot Password?
+        </a>
+      </div>
+
+      <button type="submit" id="login-btn"
+        class="btn-primary w-full rounded-xl py-3.5 font-semibold text-white text-sm flex items-center justify-center gap-2">
+        <span id="btn-text">Login</span>
+        <svg id="btn-spinner" class="hidden animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="white" stroke-width="3" opacity=".25"/>
+          <path d="M21 12a9 9 0 00-9-9" stroke="white" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+    </form>
+
+    <p class="mt-7 text-center text-sm text-slate-400">
+      Don't have an account?
+      <a href="/register" class="text-cyan-300 hover:text-cyan-200 font-semibold">Register Now</a>
+    </p>
+
+  </div>
+
+  <p class="text-center text-xs text-slate-600 mt-6 font-mono">
+    © 2026 Grownex · Secured Access Layer
+  </p>
+</div>
+
+<script>
+const remember = document.getElementById('remember');
+const emailInput = document.getElementById('email');
+const passwordInput = document.getElementById('password');
+const form = document.getElementById('login-form');
+const loginBtn = document.getElementById('login-btn');
+const btnText = document.getElementById('btn-text');
+const btnSpinner = document.getElementById('btn-spinner');
+const alertBox = document.getElementById('alert-box');
+const togglePassword = document.getElementById('toggle-password');
+
+let isSubmitting = false;
+
+// Remember email only
+try {
+  const savedEmail = localStorage.getItem('bgos_remembered_email');
+  if (savedEmail) {
+    emailInput.value = savedEmail;
+    remember.checked = true;
+  }
+} catch (error) {
+  console.warn('Local storage unavailable.');
+}
+
+// Show / hide password
+togglePassword.addEventListener('click', () => {
+  const show = passwordInput.type === 'password';
+  passwordInput.type = show ? 'text' : 'password';
+  document.getElementById('eye-icon').textContent = show ? '◎' : '◉';
+  togglePassword.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
+
+// Alerts
+function showAlert(message, type = 'error') {
+  alertBox.textContent = message;
+  alertBox.className = 'mb-5 rounded-xl px-4 py-3 text-sm font-medium ' +
+    (type === 'success'
+      ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
+      : 'bg-red-500/10 border border-red-500/30 text-red-300');
+}
+
+function hideAlert() {
+  alertBox.classList.add('hidden');
+}
+
+function setFieldError(input, message) {
+  const wrapper = input.parentElement.parentElement;
+  const errorElement = wrapper.querySelector('.error-msg');
+
+  if (message) {
+    input.classList.add('error');
+    errorElement.textContent = message;
+    errorElement.classList.remove('hidden');
+  } else {
+    input.classList.remove('error');
+    errorElement.textContent = '';
+    errorElement.classList.add('hidden');
+  }
+}
+
+function validEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+// Login submit
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  if (isSubmitting) return;
+
+  hideAlert();
+
+  const email = emailInput.value.trim().toLowerCase();
+  const password = passwordInput.value;
+
+  let valid = true;
+
+  if (!email) {
+    setFieldError(emailInput, 'Email is required.');
+    valid = false;
+  } else if (!validEmail(email)) {
+    setFieldError(emailInput, 'Enter a valid email address.');
+    valid = false;
+  } else {
+    setFieldError(emailInput, '');
+  }
+
+  if (!password) {
+    setFieldError(passwordInput, 'Password is required.');
+    valid = false;
+  } else {
+    setFieldError(passwordInput, '');
+  }
+
+  if (!valid) {
+    const card = form.closest('.glass-strong');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    return;
+  }
+
+  isSubmitting = true;
+  loginBtn.disabled = true;
+  btnText.textContent = 'Logging in...';
+  btnSpinner.classList.remove('hidden');
+
+  try {
+    const response = await fetch('/api/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        email: email,
+        password: password
+      })
+    });
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error('Invalid server response. Please check your Flask backend.');
+    }
+
+    if (!response.ok || data.success !== true) {
+      showAlert(data.message || 'Login failed. Check your email and password.');
+      return;
+    }
+
+    if (remember.checked) {
+      try {
+        localStorage.setItem('bgos_remembered_email', email);
+      } catch (error) {
+        console.warn('Could not save remembered email.');
+      }
+    } else {
+      try {
+        localStorage.removeItem('bgos_remembered_email');
+      } catch (error) {
+        console.warn('Could not clear remembered email.');
+      }
+    }
+
+    showAlert('Login successful! Redirecting...', 'success');
+
+    window.location.replace('/dashboard');
+
+  } catch (error) {
+    console.error('Login error:', error);
+
+    showAlert(
+      error.message || 'Unable to connect to the server. Please try again.'
+    );
+
+  } finally {
+    isSubmitting = false;
+    loginBtn.disabled = false;
+    btnText.textContent = 'Login';
+    btnSpinner.classList.add('hidden');
+  }
+});
+
+// Clear field errors while typing
+emailInput.addEventListener('input', () => {
+  if (emailInput.classList.contains('error')) {
+    setFieldError(emailInput, '');
+  }
+});
+
+passwordInput.addEventListener('input', () => {
+  if (passwordInput.classList.contains('error')) {
+    setFieldError(passwordInput, '');
+  }
+});
+
+// Background particles
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+
+let particles = [];
+const colors = ['#3B82F6', '#8B5CF6', '#22D3EE'];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initParticles() {
+  const count = Math.min(60, Math.floor(window.innerWidth / 20));
+
+  particles = Array.from({length: count}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.6 + .6,
+    speedY: Math.random() * .35 + .08,
+    drift: Math.random() * .4 - .2,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    alpha: Math.random() * .5 + .15
+  }));
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.alpha;
+    ctx.fill();
+
+    p.y -= p.speedY;
+    p.x += p.drift;
+
+    if (p.y < -10) p.y = canvas.height + 10;
+    if (p.x < 0) p.x = canvas.width;
+    if (p.x > canvas.width) p.x = 0;
+  });
+
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animateParticles);
+}
+
+resizeCanvas();
+initParticles();
+animateParticles();
+
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  initParticles();
+});
+</script>
+
+</body>
+</html>
